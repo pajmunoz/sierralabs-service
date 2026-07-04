@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bash .specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks)",
+      "Bash(./gradlew tasks *)",
+      "Bash(./gradlew openApiGenerate)",
+      "Bash(./gradlew compileJava)",
+      "Bash(java -version)",
+      "Bash(/usr/libexec/java_home -V)",
+      "Bash(./gradlew test *)",
+      "Bash(./gradlew dependencies *)",
+      "Bash(jar tf *)",
+      "Bash(xargs -I{} jar tf {})",
+      "Bash(./gradlew compileTestJava)",
+      "Bash(./gradlew jacocoTestReport jacocoTestCoverageVerification)",
+      "Bash(.specify/scripts/bash/check-prerequisites.sh *)",
+      "Bash(/Users/pablojara/Documents/projects/java/sierralabs-service/gradlew --stacktrace test)",
+      "Bash(/Users/pablojara/Documents/projects/java/sierralabs-service/gradlew --stop)",
+      "Bash(/Users/pablojara/Documents/projects/java/sierralabs-service/gradlew --no-daemon test)",
+      "Bash(/Users/pablojara/Documents/projects/java/sierralabs-service/gradlew --no-daemon test --tests \"org.ups.sierralabs.functional.ContactRegistryFT.us2_updateStatus_invalidStatusValue_returns400\")"
+    ]
+  }
+}

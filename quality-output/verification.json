@@ -1,0 +1,86 @@
+{
+  "proyecto": "sierralabs-service",
+  "version": "0.0.1-SNAPSHOT",
+  "fecha": "2026-06-27",
+  "commit": "N/A (not a git repository)",
+  "tests": {
+    "comando": "./gradlew test jacocoTestReport",
+    "passed": 31,
+    "total": 31,
+    "coverage": 96.84,
+    "coverage_fuente": "build/reports/jacoco/test/jacocoTestReport.xml"
+  },
+  "security": {
+    "fuente": "grep de secretos en src/main (*.java, *.properties, *.yml) + revisión manual de endpoints",
+    "critical": 0,
+    "high": 0,
+    "secrets": 0,
+    "hallazgos": [
+      {
+        "observacion": "application.properties:7 contiene 'spring.datasource.password=' con valor vacío (H2 dev/test). No es un secreto: es la configuración estándar de H2 en memoria para desarrollo/test, alineada con el stack declarado en constitution.md.",
+        "severidad": "ninguna"
+      },
+      {
+        "observacion": "Sin autenticación en ningún endpoint. El spec (spec.md, sección Assumptions) declara explícitamente: 'No authentication/login system is required for v1 — the application is accessed locally or on a private network.' No es una vulnerabilidad respecto al spec v1.",
+        "severidad": "ninguna"
+      }
+    ]
+  },
+  "spec": "specs/001-contact-registry/spec.md",
+  "criteria": [
+    {
+      "id": "FR-001",
+      "fuente": "spec.md · FR-001",
+      "status": "cumple",
+      "evidencia": "Test us1_registerContact_validPayload_returns201 en ContactRegistryFT.java:35. POST /api/v1/contacts con fullName y phone → HTTP 201 con id, fullName, status=NEW, entryDate no vacío. Pasó (0 failures en suite funcional)."
+    },
+    {
+      "id": "FR-002",
+      "fuente": "spec.md · FR-002",
+      "status": "cumple",
+      "evidencia": "Test us1_registerContact_blankName_returns400 en ContactRegistryFT.java:52. POST con fullName='   ' (solo espacios) → HTTP 400. Cubre también el edge case de whitespace. Pasó."
+    },
+    {
+      "id": "FR-003",
+      "fuente": "spec.md · FR-003",
+      "status": "cumple",
+      "evidencia": "Test us1_registerContact_duplicatePhone_returns409 en ContactRegistryFT.java:66. Registra contacto, luego POST idéntico → HTTP 409. Pasó."
+    },
+    {
+      "id": "FR-004",
+      "fuente": "spec.md · FR-004",
+      "status": "cumple",
+      "evidencia": "Test us2_updateStatus_existingContact_returns200 en ContactRegistryFT.java:86. PUT /api/v1/contacts/{id}/status con IN_CONVERSATION → HTTP 200 con status=IN_CONVERSATION. Pasó."
+    },
+    {
+      "id": "FR-005",
+      "fuente": "spec.md · FR-005",
+      "status": "cumple",
+      "evidencia": "Test us2_updateStatus_invalidStatusValue_returns400 en ContactRegistryFT.java:178. PUT con status='INVALID_STATUS' → HTTP 400. Pasó."
+    },
+    {
+      "id": "FR-006",
+      "fuente": "spec.md · FR-006",
+      "status": "cumple",
+      "evidencia": "Test us3_listContacts_orderedByEntryDateDescending en ContactRegistryFT.java:149-174. Registra 2 contactos, GET /api/v1/contacts, afirma content[0].entryDate >= content[1].entryDate (assertThat(date0).isGreaterThanOrEqualTo(date1) en línea 173). Pasó (suite funcional: 10 tests, 0 failures)."
+    },
+    {
+      "id": "FR-007",
+      "fuente": "spec.md · FR-007",
+      "status": "cumple",
+      "evidencia": "Test us3_listContacts_filterByNew_returnsOnlyNewContacts en ContactRegistryFT.java:133. GET /api/v1/contacts?status=NEW → todos los elementos del array content tienen status=NEW. Pasó."
+    },
+    {
+      "id": "FR-008",
+      "fuente": "spec.md · FR-008",
+      "status": "cumple",
+      "evidencia": "Test us3_listContacts_noMatch_returnsEmptyContent en ContactRegistryFT.java:140. GET /api/v1/contacts?page=9999 → HTTP 200 con content como array (vacío). Pasó."
+    },
+    {
+      "id": "FR-009",
+      "fuente": "spec.md · FR-009",
+      "status": "cumple",
+      "evidencia": "Suite ContactPersistenceAdapterIT (build/test-results/test): 3 tests, 0 failures. Valida que los datos persisten a través de la capa de repositorio JPA. Pasó."
+    }
+  ]
+}

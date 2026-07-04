@@ -1,0 +1,232 @@
+openapi: "3.0.3"
+
+info:
+  title: SierraLabs Contact Registry API
+  description: >
+    API for registering and managing contacts (prospects) for independent consultants
+    and SME owners. Single-user, no authentication required in v1.
+  version: "1.0.0"
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+
+tags:
+  - name: contacts
+    description: Contact lifecycle management
+
+paths:
+
+  /contacts:
+    post:
+      tags: [contacts]
+      operationId: registerContact
+      summary: Register a new contact
+      description: >
+        Creates a new contact record. The entry date is set automatically by the server.
+        Returns 409 if a contact with the same phone or email already exists.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterContactRequest'
+            example:
+              fullName: "María García"
+              phone: "+57 310 123 4567"
+              email: "maria.garcia@ejemplo.com"
+      responses:
+        "201":
+          description: Contact successfully registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactResponse'
+        "400":
+          description: Validation error (missing required fields or invalid format)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "409":
+          description: Duplicate contact — another contact already uses this phone or email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: "DUPLICATE_CONTACT"
+                message: "A contact with phone '+57 310 123 4567' already exists."
+
+    get:
+      tags: [contacts]
+      operationId: listContacts
+      summary: List all contacts
+      description: >
+        Returns a paginated list of contacts ordered by entry date descending.
+        Optionally filtered by status.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filter contacts by status
+          schema:
+            $ref: '#/components/schemas/ContactStatus'
+        - name: page
+          in: query
+          required: false
+          description: Zero-indexed page number (default 0)
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          required: false
+          description: Number of contacts per page (default 20)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Paginated contact list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactPage'
+
+  /contacts/{id}/status:
+    put:
+      tags: [contacts]
+      operationId: updateContactStatus
+      summary: Update contact status
+      description: Changes the lifecycle status of an existing contact.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateContactStatusRequest'
+            example:
+              status: "IN_CONVERSATION"
+      responses:
+        "200":
+          description: Status successfully updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactResponse'
+        "400":
+          description: Invalid status value
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Contact not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+
+    ContactStatus:
+      type: string
+      enum:
+        - NEW
+        - IN_CONVERSATION
+        - CLOSED
+      description: Lifecycle status of a contact
+
+    RegisterContactRequest:
+      type: object
+      required:
+        - fullName
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Full name of the contact
+        phone:
+          type: string
+          maxLength: 30
+          description: Phone number (optional if email is provided)
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          description: Email address (optional if phone is provided)
+      description: >
+        At least one of `phone` or `email` MUST be present. This constraint is
+        validated at the application layer (not expressible in OpenAPI 3.0 oneOf without
+        discriminator).
+
+    UpdateContactStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          $ref: '#/components/schemas/ContactStatus'
+
+    ContactResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        entryDate:
+          type: string
+          format: date
+          description: Date the contact was first registered (YYYY-MM-DD)
+        status:
+          $ref: '#/components/schemas/ContactStatus'
+
+    ContactPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactResponse'
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        number:
+          type: integer
+          description: Current page number (0-indexed)
+        size:
+          type: integer
+          description: Page size
+
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Machine-readable error code
+        message:
+          type: string
+          description: Human-readable error description
